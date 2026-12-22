@@ -43,6 +43,12 @@ public final class GlowPack {
     private static final int SPIRV_FORMAT = 97;
     private static final String SPIRV_OVERLAY = "spirv";
 
+    private static final int TRIANGLE_FORMAT = 104;
+    private static final String TRIANGLE_OVERLAY = "screentriangle";
+    private static final String QUAD_SHADER = "minecraft:core/screenquad";
+    private static final String TRIANGLE_SHADER = "minecraft:core/screentriangle";
+    private static final String POST_EFFECT = "assets/minecraft/post_effect/entity_outline.json";
+
     private static final int MARKER_ALPHA = 5;
     private static final float SPATIAL_MARKER_MODEL_HALF_WIDTH = 0.0625f;
 
@@ -84,8 +90,13 @@ public final class GlowPack {
         bundled(pack, resources, "assets/" + NAMESPACE + "/items/marker.json", "items/marker.json");
 
         String variantRoot = spatial ? "spatial/" : "";
-        bundled(pack, resources, "assets/minecraft/post_effect/entity_outline.json",
-                variantRoot + "post_effect/entity_outline.json");
+        String postEffect = read(resources, RESOURCE_ROOT + variantRoot + "post_effect/entity_outline.json");
+        if (!postEffect.contains(QUAD_SHADER)) {
+            throw new IllegalStateException("Bundled entity_outline.json no longer uses " + QUAD_SHADER);
+        }
+        pack.unknownFile(POST_EFFECT, Writable.stringUtf8(postEffect));
+        pack.unknownFile(TRIANGLE_OVERLAY + "/" + POST_EFFECT,
+                Writable.stringUtf8(postEffect.replace(QUAD_SHADER, TRIANGLE_SHADER)));
 
         String palette = paletteGlsl(gradients);
         Map<String, String> snippets = new HashMap<>();
@@ -99,7 +110,8 @@ public final class GlowPack {
                     Writable.stringUtf8(expand(source, Dialect.SPIRV, resources, snippets)));
         }
         pack.overlaysMeta(OverlaysMeta.of(
-                OverlayEntry.of(PackFormat.format(SPIRV_FORMAT, SPIRV_FORMAT, MAX_FORMAT), SPIRV_OVERLAY)));
+                OverlayEntry.of(PackFormat.format(SPIRV_FORMAT, SPIRV_FORMAT, MAX_FORMAT), SPIRV_OVERLAY),
+                OverlayEntry.of(PackFormat.format(TRIANGLE_FORMAT, TRIANGLE_FORMAT, MAX_FORMAT), TRIANGLE_OVERLAY)));
         return pack;
     }
 
