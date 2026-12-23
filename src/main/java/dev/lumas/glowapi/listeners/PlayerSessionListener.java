@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 
 @Register(Autowire.LISTENER)
 public class PlayerSessionListener implements Listener {
@@ -25,8 +26,16 @@ public class PlayerSessionListener implements Listener {
     }
 
     @EventHandler
+    public void onPackStatus(PlayerResourcePackStatusEvent event) {
+        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
+            PackService.getInstance().remember(event.getPlayer());
+        }
+    }
+
+    @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         GlowColorManager.getInstance().removePlayer(event.getPlayer());
+        PackService.getInstance().forget(event.getPlayer());
     }
 
 }

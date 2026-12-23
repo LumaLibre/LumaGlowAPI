@@ -59,7 +59,8 @@ public class DiagnoseCommand implements SubCommand {
                     for (var marker : markers) {
                         lines.add("Viewer can see marker " + marker.getUniqueId() + ": " + viewer.canSee(marker));
                     }
-                    lines.add("Viewer reports a resource pack: " + viewer.hasResourcePack()
+                    lines.add("Viewer treated as having the pack: " + PackService.getInstance().hasPack(viewer)
+                            + ", last pack status loaded: " + viewer.hasResourcePack()
                             + " (does not verify spatial shaders in a merged pack)");
                     send(sender, lines);
                 }, null);

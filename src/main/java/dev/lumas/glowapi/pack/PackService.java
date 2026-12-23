@@ -27,7 +27,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Register(Autowire.SERVICE)
 public final class PackService implements Service {
@@ -44,6 +46,7 @@ public final class PackService implements Service {
     private volatile PackServer server;
 
     private final PackPublication publication = new PackPublication();
+    private final Set<UUID> packed = ConcurrentHashMap.newKeySet();
 
     public PackService() {
         instance = this;
@@ -202,7 +205,22 @@ public final class PackService implements Service {
     }
 
     public boolean hasPack(@NotNull Player viewer) {
-        return LumaGlowAPI.getOkaeriConfig().getEffects().isAssumePackLoaded() || viewer.hasResourcePack();
+        if (LumaGlowAPI.getOkaeriConfig().getEffects().isAssumePackLoaded()) {
+            return true;
+        }
+        if (viewer.hasResourcePack()) {
+            packed.add(viewer.getUniqueId());
+            return true;
+        }
+        return packed.contains(viewer.getUniqueId());
+    }
+
+    public void remember(@NotNull Player viewer) {
+        packed.add(viewer.getUniqueId());
+    }
+
+    public void forget(@NotNull Player viewer) {
+        packed.remove(viewer.getUniqueId());
     }
 
     public void send(@NotNull Player player) {
