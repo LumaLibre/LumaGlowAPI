@@ -7,6 +7,8 @@ import net.kyori.adventure.text.format.TextColor;
 import net.megavex.scoreboardlibrary.api.team.ScoreboardTeam;
 import net.megavex.scoreboardlibrary.api.team.TeamDisplay;
 import net.megavex.scoreboardlibrary.api.team.TeamManager;
+import net.megavex.scoreboardlibrary.api.team.enums.CollisionRule;
+import net.megavex.scoreboardlibrary.api.team.enums.NameTagVisibility;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -19,6 +21,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class PacketTeamHandler implements GlowColorHandler {
+
+    private static final String NPC_TEAM_PREFIX = "npc_";
 
     private final TeamManager teamManager;
     private final String teamNameFormat;
@@ -57,7 +61,7 @@ public class PacketTeamHandler implements GlowColorHandler {
         if (applicableTeam != null) {
             removeEntry(applicableTeam, entity);
         }
-        ScoreboardTeam team = getTeam(color);
+        ScoreboardTeam team = getTeam(entity, color);
         addEntry(team, entity);
     }
 
@@ -68,7 +72,7 @@ public class PacketTeamHandler implements GlowColorHandler {
             removeEntry(applicableTeam, entity);
         }
 
-        ScoreboardTeam team = getTransientTeam(color);
+        ScoreboardTeam team = getTransientTeam(entity, color);
         addEntry(team, entity);
 
         if (duration != null) {
@@ -130,7 +134,7 @@ public class PacketTeamHandler implements GlowColorHandler {
             newColor = (NamedTextColor) getDefaultColor(entity);
         }
 
-        ScoreboardTeam target = newColor != null ? getTeam(newColor) : null;
+        ScoreboardTeam target = newColor != null ? getTeam(entity, newColor) : null;
         if (applicable != null && !applicable.equals(target)) {
             removeEntry(applicable, entity);
         }
@@ -172,19 +176,28 @@ public class PacketTeamHandler implements GlowColorHandler {
     }
 
 
-    private @NotNull ScoreboardTeam getTeam(NamedTextColor color) {
-        return getOrRegisterTeam(teamNameFormat, color);
+    /**
+     * A player-type entity that is not an online player, such as a Citizens NPC.
+     * Its own plugin normally hides its name tag and collision through a team,
+     * so the team it is moved to here has to keep both hidden.
+     */
+    private static boolean isNpc(Entity entity) {
+        return entity instanceof Player player && Bukkit.getPlayer(player.getUniqueId()) != player;
+    }
+
+    private @NotNull ScoreboardTeam getTeam(Entity entity, NamedTextColor color) {
+        return getOrRegisterTeam(teamNameFormat, color, isNpc(entity));
     }
 
 
-    private @NotNull ScoreboardTeam getTransientTeam(NamedTextColor color) {
-        ScoreboardTeam team = getOrRegisterTeam(transientTeamNameFormat, color);
+    private @NotNull ScoreboardTeam getTransientTeam(Entity entity, NamedTextColor color) {
+        ScoreboardTeam team = getOrRegisterTeam(transientTeamNameFormat, color, isNpc(entity));
         transientTeams.add(team);
         return team;
     }
 
-    private @NotNull ScoreboardTeam getOrRegisterTeam(String nameFormat, NamedTextColor color) {
-        String teamName = nameFormat.formatted(color.toString());
+    private @NotNull ScoreboardTeam getOrRegisterTeam(String nameFormat, NamedTextColor color, boolean npc) {
+        String teamName = nameFormat.formatted(npc ? NPC_TEAM_PREFIX + color : color.toString());
 
         ScoreboardTeam team = teamManager.team(teamName);
 
@@ -192,6 +205,10 @@ public class PacketTeamHandler implements GlowColorHandler {
             team = teamManager.createIfAbsent(teamName);
             TeamDisplay display = team.defaultDisplay();
             display.playerColor(color);
+            if (npc) {
+                display.nameTagVisibility(NameTagVisibility.NEVER);
+                display.collisionRule(CollisionRule.NEVER);
+            }
         }
         return team;
     }
