@@ -30,9 +30,13 @@ public class PlaceHolderTeamHandler implements GlowColorHandler {
         this(IS_FOLIA ? new PacketTeamHandler() : new BukkitTeamHandler());
     }
 
+    private static boolean usesPlaceholder(Entity entity) {
+        return entity instanceof Player player && Bukkit.getPlayer(player.getUniqueId()) == player;
+    }
+
     @Override
     public void setColor(Entity entity, NamedTextColor color) {
-        if (!(entity instanceof Player)) {
+        if (!usesPlaceholder(entity)) {
             entityDelegate.setColor(entity, color);
             return;
         }
@@ -50,7 +54,7 @@ public class PlaceHolderTeamHandler implements GlowColorHandler {
 
     @Override
     public void setTransientColor(Entity entity, NamedTextColor color, @Nullable Long duration) {
-        if (!(entity instanceof Player)) {
+        if (!usesPlaceholder(entity)) {
             entityDelegate.setTransientColor(entity, color, duration);
             return;
         }
@@ -69,7 +73,7 @@ public class PlaceHolderTeamHandler implements GlowColorHandler {
 
     @Override
     public void removeColor(Entity entity) {
-        if (!(entity instanceof Player)) {
+        if (!usesPlaceholder(entity)) {
             entityDelegate.removeColor(entity);
             return;
         }
@@ -87,10 +91,11 @@ public class PlaceHolderTeamHandler implements GlowColorHandler {
 
     @Override
     public void update(Entity entity) {
-        if (!(entity instanceof Player player)) {
+        if (!usesPlaceholder(entity)) {
             entityDelegate.update(entity);
             return;
         }
+        Player player = (Player) entity;
 
         NamedTextColor storedColor = getStoredColor(player);
         UUID playerUUID = player.getUniqueId();
@@ -111,9 +116,10 @@ public class PlaceHolderTeamHandler implements GlowColorHandler {
 
     @Override
     public @Nullable TextColor getColor(Entity entity) {
-        if (!(entity instanceof Player player)) {
+        if (!usesPlaceholder(entity)) {
             return entityDelegate.getColor(entity);
         }
+        Player player = (Player) entity;
 
         TextColor color = playerColors.get(player.getUniqueId());
         if (color != null) {
