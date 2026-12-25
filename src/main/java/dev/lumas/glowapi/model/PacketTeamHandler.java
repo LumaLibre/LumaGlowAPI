@@ -17,7 +17,9 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 public class PacketTeamHandler implements GlowColorHandler {
@@ -28,6 +30,7 @@ public class PacketTeamHandler implements GlowColorHandler {
     private final String teamNameFormat;
     private final String transientTeamNameFormat;
     private final Set<ScoreboardTeam> transientTeams;
+    private final Map<String, NamedTextColor> npcTransient = new HashMap<>();
 
     public PacketTeamHandler(@NotNull String teamNameFormat, @NotNull String transientTeamNameFormat) {
         Preconditions.checkArgument(teamNameFormat.contains("%s"), "Team name format must contain a %s for the color name");
@@ -57,6 +60,12 @@ public class PacketTeamHandler implements GlowColorHandler {
             }, null);
         }
 
+        if (isNpc(entity)) {
+            npcTransient.remove(npcTeamName(entity));
+            paintNpc(entity, color);
+            return;
+        }
+
         ScoreboardTeam applicableTeam = getApplicableTeam(entity);
         if (applicableTeam != null) {
             removeEntry(applicableTeam, entity);
@@ -67,6 +76,22 @@ public class PacketTeamHandler implements GlowColorHandler {
 
     @Override
     public synchronized void setTransientColor(Entity entity, NamedTextColor color, @Nullable Long duration) {
+        if (isNpc(entity)) {
+            String name = npcTeamName(entity);
+            npcTransient.put(name, color);
+            paintNpc(entity, color);
+            if (duration != null) {
+                entity.getScheduler().runDelayed(LumaGlowAPI.getInstance(), (task) -> {
+                    synchronized (this) {
+                        if (npcTransient.remove(name, color)) {
+                            update(entity);
+                        }
+                    }
+                }, null, duration);
+            }
+            return;
+        }
+
         ScoreboardTeam applicableTeam = getApplicableTeam(entity);
         if (applicableTeam != null) {
             removeEntry(applicableTeam, entity);
@@ -98,6 +123,12 @@ public class PacketTeamHandler implements GlowColorHandler {
             }, null);
         }
 
+        if (isNpc(entity)) {
+            npcTransient.remove(npcTeamName(entity));
+            update(entity);
+            return;
+        }
+
         ScoreboardTeam applicableTeam = getApplicableTeam(entity);
         if (applicableTeam != null) {
             removeEntry(applicableTeam, entity);
@@ -108,12 +139,33 @@ public class PacketTeamHandler implements GlowColorHandler {
 
     @Override
     public synchronized void update(Entity entity) {
+        if (isNpc(entity)) {
+            npcTransient.remove(npcTeamName(entity));
+            NamedTextColor color = getStoredColor(entity);
+            if (color == null) {
+                color = (NamedTextColor) getDefaultColor(entity);
+            }
+            if (color != null) {
+                paintNpc(entity, color);
+            } else {
+                teamManager.removeTeam(npcTeamName(entity));
+            }
+            return;
+        }
         ScoreboardTeam applicableTeam = getApplicableTeam(entity);
         update(applicableTeam, entity);
     }
 
     @Override
     public synchronized @Nullable TextColor getColor(Entity entity) {
+        if (isNpc(entity)) {
+            ScoreboardTeam npcTeam = teamManager.team(npcTeamName(entity));
+            if (npcTeam != null) {
+                return npcTeam.defaultDisplay().playerColor();
+            }
+            TextColor stored = getStoredColor(entity);
+            return stored != null ? stored : getDefaultColor(entity);
+        }
         ScoreboardTeam applicableTeam = getApplicableTeam(entity);
         if (applicableTeam != null) {
             return applicableTeam.defaultDisplay().playerColor();
@@ -185,30 +237,53 @@ public class PacketTeamHandler implements GlowColorHandler {
         return entity instanceof Player player && Bukkit.getPlayer(player.getUniqueId()) != player;
     }
 
+    private String npcTeamName(Entity entity) {
+        return teamNameFormat.formatted(NPC_TEAM_PREFIX + entity.getUniqueId());
+    }
+
+    /**
+     * Each NPC gets a team of its own and never leaves it: a colour change only updates the team.
+     * Another plugin, such as Citizens, can move the NPC's name to its own team on the client at
+     * any time, and a client that is told to remove a name from a team it is no longer on
+     * disconnects. Whole-team packets are safe whichever team the client has the name on.
+     */
+    private void paintNpc(Entity entity, NamedTextColor color) {
+        String teamName = npcTeamName(entity);
+        ScoreboardTeam team = teamManager.team(teamName);
+        if (team == null) {
+            team = teamManager.createIfAbsent(teamName);
+            TeamDisplay display = team.defaultDisplay();
+            display.playerColor(color);
+            display.nameTagVisibility(NameTagVisibility.NEVER);
+            display.collisionRule(CollisionRule.NEVER);
+            display.addEntry(((Player) entity).getName());
+            return;
+        }
+        TeamDisplay display = team.defaultDisplay();
+        if (!color.equals(display.playerColor())) {
+            display.playerColor(color);
+        }
+    }
+
     private @NotNull ScoreboardTeam getTeam(Entity entity, NamedTextColor color) {
-        return getOrRegisterTeam(teamNameFormat, color, isNpc(entity));
+        return getOrRegisterTeam(teamNameFormat, color);
     }
 
 
     private @NotNull ScoreboardTeam getTransientTeam(Entity entity, NamedTextColor color) {
-        ScoreboardTeam team = getOrRegisterTeam(transientTeamNameFormat, color, isNpc(entity));
+        ScoreboardTeam team = getOrRegisterTeam(transientTeamNameFormat, color);
         transientTeams.add(team);
         return team;
     }
 
-    private @NotNull ScoreboardTeam getOrRegisterTeam(String nameFormat, NamedTextColor color, boolean npc) {
-        String teamName = nameFormat.formatted(npc ? NPC_TEAM_PREFIX + color : color.toString());
+    private @NotNull ScoreboardTeam getOrRegisterTeam(String nameFormat, NamedTextColor color) {
+        String teamName = nameFormat.formatted(color.toString());
 
         ScoreboardTeam team = teamManager.team(teamName);
 
         if (team == null) {
             team = teamManager.createIfAbsent(teamName);
-            TeamDisplay display = team.defaultDisplay();
-            display.playerColor(color);
-            if (npc) {
-                display.nameTagVisibility(NameTagVisibility.NEVER);
-                display.collisionRule(CollisionRule.NEVER);
-            }
+            team.defaultDisplay().playerColor(color);
         }
         return team;
     }
