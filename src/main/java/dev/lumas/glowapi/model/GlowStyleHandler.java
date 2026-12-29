@@ -471,6 +471,7 @@ public final class GlowStyleHandler implements GlowColorHandler {
             }
             updateMarkerModel(display, l);
             mirrorGlow(entity, display, l);
+            squareUp(display);
             follow(entity, display, l.markerTracking);
             if (++l.ticks % VIEWER_CHECK_TICKS == 0) {
                 reconcileViewers(display);
@@ -487,6 +488,15 @@ public final class GlowStyleHandler implements GlowColorHandler {
         boolean glowing = entity.isGlowing() && (!spatialIdentification() || l.spatialClear);
         if (marker.isGlowing() != glowing) {
             marker.setGlowing(glowing);
+        }
+    }
+
+    private static void squareUp(ItemDisplay marker) {
+        if (!spatialIdentification()) {
+            return;
+        }
+        if (marker.getYaw() != 0f || marker.getPitch() != 0f) {
+            marker.setRotation(0f, 0f);
         }
     }
 
