@@ -25,6 +25,7 @@ public enum EffectPreset {
     PULSE_AQUA("pulse_aqua", GlowEffect.pulse(0x00FFFF, 8), 0x33FFFF, "aqua pulse"),
     PULSE_PINK("pulse_pink", GlowEffect.pulse(0xFF00FF, 8), 0xFF33FF, "pink pulse"),
     PULSE_YELLOW("pulse_yellow", GlowEffect.pulse(0xFFEA00, 4), 0xFFEE33, "slow yellow pulse"),
+    HAZE("haze", GlowEffect.solid(0x110022), 0x9955DD, "drifting purple haze"),
 
     MISTRAL_SLOW("mistral_slow", List.of(0xFFF2BE, 0xFBAEB4, 0xFBABFD), 1.0, 0xFBAEB4,
             "cream through pink to orchid, drifting"),

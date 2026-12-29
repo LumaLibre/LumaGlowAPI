@@ -5,7 +5,12 @@
       "height": 1
     },
     "resolved": {},
-    "swap": {}
+    "swap": {},
+    "haze": {},
+    "haze_mask": {},
+    "haze_clean": {},
+    "haze_cells": {},
+    "haze_near": {}
   },
   "passes": [
     {
@@ -36,11 +41,69 @@
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "minecraft:post/entity_sobel",
+      "fragment_shader": "lumaglowapi:post/haze_mask",
       "inputs": [
         {
           "sampler_name": "In",
           "target": "resolved"
+        },
+        {
+          "sampler_name": "Raw",
+          "target": "minecraft:entity_outline"
+        }
+      ],
+      "uniforms": {
+        "HazeConfig": [
+          {
+            "name": "RawInset",
+            "type": "float",
+            "value": 0.0
+          },
+          {
+            "name": "BlackSpirit",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      },
+      "output": "haze_mask"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "lumaglowapi:post/haze_clean",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "resolved"
+        },
+        {
+          "sampler_name": "Raw",
+          "target": "minecraft:entity_outline"
+        }
+      ],
+      "uniforms": {
+        "HazeConfig": [
+          {
+            "name": "RawInset",
+            "type": "float",
+            "value": 0.0
+          },
+          {
+            "name": "BlackSpirit",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      },
+      "output": "haze_clean"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/entity_sobel",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "haze_clean"
         }
       ],
       "output": "swap"
@@ -105,11 +168,57 @@
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "minecraft:post/blit",
+      "fragment_shader": "lumaglowapi:post/haze_cells",
+      "inputs": [
+        {
+          "sampler_name": "Mask",
+          "target": "haze_mask"
+        }
+      ],
+      "output": "haze_cells"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "lumaglowapi:post/haze_reach",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "haze_cells"
+        }
+      ],
+      "output": "haze_near"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "lumaglowapi:post/haze",
       "inputs": [
         {
           "sampler_name": "In",
           "target": "swap"
+        },
+        {
+          "sampler_name": "Mask",
+          "target": "haze_mask"
+        },
+        {
+          "sampler_name": "Main",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Near",
+          "target": "haze_near"
+        }
+      ],
+      "output": "haze"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "haze"
         }
       ],
       "output": "minecraft:entity_outline",

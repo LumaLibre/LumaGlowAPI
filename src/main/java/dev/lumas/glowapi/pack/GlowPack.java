@@ -109,6 +109,12 @@ public final class GlowPack {
             pack.unknownFile(SPIRV_OVERLAY + "/" + shader[1],
                     Writable.stringUtf8(expand(source, Dialect.SPIRV, resources, snippets)));
         }
+        for (String[] shader : SHARED_SHADERS) {
+            String source = read(resources, RESOURCE_ROOT + shader[0]);
+            pack.unknownFile(shader[1], Writable.stringUtf8(expand(source, Dialect.LEGACY, resources, snippets)));
+            pack.unknownFile(SPIRV_OVERLAY + "/" + shader[1],
+                    Writable.stringUtf8(expand(source, Dialect.SPIRV, resources, snippets)));
+        }
         pack.overlaysMeta(OverlaysMeta.of(
                 OverlayEntry.of(PackFormat.format(SPIRV_FORMAT, SPIRV_FORMAT, MAX_FORMAT), SPIRV_OVERLAY),
                 OverlayEntry.of(PackFormat.format(TRIANGLE_FORMAT, TRIANGLE_FORMAT, MAX_FORMAT), TRIANGLE_OVERLAY)));
@@ -142,6 +148,15 @@ public final class GlowPack {
             {"shaders/core/rendertype_outline.fsh", "assets/minecraft/shaders/core/rendertype_outline.fsh"},
             {"shaders/post/glow_table.fsh", "assets/" + NAMESPACE + "/shaders/post/glow_table.fsh"},
             {"shaders/post/glow_resolve.fsh", "assets/" + NAMESPACE + "/shaders/post/glow_resolve.fsh"},
+    };
+
+    /** The haze post passes, identical in the ordinary and the spatial pack. */
+    private static final String[][] SHARED_SHADERS = {
+            {"shaders/post/haze_mask.fsh", "assets/" + NAMESPACE + "/shaders/post/haze_mask.fsh"},
+            {"shaders/post/haze_clean.fsh", "assets/" + NAMESPACE + "/shaders/post/haze_clean.fsh"},
+            {"shaders/post/haze_cells.fsh", "assets/" + NAMESPACE + "/shaders/post/haze_cells.fsh"},
+            {"shaders/post/haze_reach.fsh", "assets/" + NAMESPACE + "/shaders/post/haze_reach.fsh"},
+            {"shaders/post/haze.fsh", "assets/" + NAMESPACE + "/shaders/post/haze.fsh"},
     };
 
     private enum Dialect {

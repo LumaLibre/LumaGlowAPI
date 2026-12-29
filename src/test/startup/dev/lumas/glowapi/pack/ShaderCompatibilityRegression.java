@@ -49,7 +49,7 @@ public final class ShaderCompatibilityRegression {
                 }
             }
         }
-        if (shaders != 32) throw new AssertionError("Expected 32 exported shader variants, got " + shaders);
-        System.out.println("All 32 exported shader variants avoid reserved GLSL variable names");
+        if (shaders != 72) throw new AssertionError("Expected 72 exported shader variants, got " + shaders);
+        System.out.println("All 72 exported shader variants avoid reserved GLSL variable names");
     }
 }
