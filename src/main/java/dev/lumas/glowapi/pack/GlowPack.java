@@ -1,6 +1,7 @@
 package dev.lumas.glowapi.pack;
 
 import dev.lumas.glowapi.effect.GradientPalette;
+import dev.lumas.glowapi.effect.HazeTint;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
@@ -30,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 
 public final class GlowPack {
 
@@ -57,6 +59,8 @@ public final class GlowPack {
     private static final String PALETTE_TOKEN = "//__GRADIENT_PALETTE__";
 
     private static final String DEBUG_TOKEN = "//__DEBUG__";
+
+    private static final String HAZE_TOKEN = "//__HAZE_TINTS__";
 
     private GlowPack() {
     }
@@ -109,11 +113,14 @@ public final class GlowPack {
             pack.unknownFile(SPIRV_OVERLAY + "/" + shader[1],
                     Writable.stringUtf8(expand(source, Dialect.SPIRV, resources, snippets)));
         }
+        String haze = hazeGlsl();
         for (String[] shader : SHARED_SHADERS) {
             String source = read(resources, RESOURCE_ROOT + shader[0]);
-            pack.unknownFile(shader[1], Writable.stringUtf8(expand(source, Dialect.LEGACY, resources, snippets)));
-            pack.unknownFile(SPIRV_OVERLAY + "/" + shader[1],
-                    Writable.stringUtf8(expand(source, Dialect.SPIRV, resources, snippets)));
+            // The token can sit in a snippet, so it is replaced after the snippets are expanded.
+            pack.unknownFile(shader[1], Writable.stringUtf8(
+                    expand(source, Dialect.LEGACY, resources, snippets).replace(HAZE_TOKEN, haze)));
+            pack.unknownFile(SPIRV_OVERLAY + "/" + shader[1], Writable.stringUtf8(
+                    expand(source, Dialect.SPIRV, resources, snippets).replace(HAZE_TOKEN, haze)));
         }
         pack.overlaysMeta(OverlaysMeta.of(
                 OverlayEntry.of(PackFormat.format(SPIRV_FORMAT, SPIRV_FORMAT, MAX_FORMAT), SPIRV_OVERLAY),
@@ -233,9 +240,7 @@ public final class GlowPack {
             speeds.append(speeds.isEmpty() ? "" : ", ")
                     .append(String.format(Locale.ROOT, "%.4f", gradient.speed()));
             for (int rgb : gradient.stops()) {
-                stops.append(stops.isEmpty() ? "" : ",\n        ")
-                        .append(String.format(Locale.ROOT, "vec3(%.5f, %.5f, %.5f)",
-                                ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f));
+                stops.append(stops.isEmpty() ? "" : ",\n        ").append(vec3(rgb));
             }
             offset += gradient.stops().size();
         }
@@ -285,6 +290,37 @@ public final class GlowPack {
                 }
                 """.stripIndent());
         return out.toString();
+    }
+
+    private static String hazeGlsl() {
+        HazeTint[] tints = HazeTint.values();
+        StringBuilder out = new StringBuilder();
+        out.append("const int HAZE_TINTS = ").append(tints.length).append(";\n");
+        hazeColors(out, "HAZE_SIGNATURE", tints, HazeTint::signature);
+        hazeColors(out, "HAZE_SHADOW", tints, HazeTint::shadow);
+        hazeColors(out, "HAZE_DEEP", tints, HazeTint::deep);
+        hazeColors(out, "HAZE_PALE", tints, HazeTint::pale);
+        hazeColors(out, "HAZE_SMOKE", tints, HazeTint::smoke);
+        out.append("const float HAZE_STYLE[").append(tints.length).append("] = float[").append(tints.length).append("](");
+        for (int i = 0; i < tints.length; i++) {
+            out.append(i == 0 ? "" : ", ").append(tints[i].style().ordinal()).append(".0");
+        }
+        out.append(");\n");
+        return out.toString();
+    }
+
+    private static void hazeColors(StringBuilder out, String name, HazeTint[] tints, ToIntFunction<HazeTint> color) {
+        out.append("const vec3 ").append(name).append('[').append(tints.length).append("] = vec3[")
+                .append(tints.length).append("](");
+        for (int i = 0; i < tints.length; i++) {
+            out.append(i == 0 ? "\n        " : ",\n        ").append(vec3(color.applyAsInt(tints[i])));
+        }
+        out.append(");\n");
+    }
+
+    private static String vec3(int rgb) {
+        return String.format(Locale.ROOT, "vec3(%.5f, %.5f, %.5f)",
+                ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
     }
 
     private static String read(ClassLoader loader, String name) {

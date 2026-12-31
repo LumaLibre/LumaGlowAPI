@@ -2,7 +2,7 @@
   "targets": {
     "table": {
       "width": 16,
-      "height": 1
+      "height": 5
     },
     "resolved": {},
     "swap": {},
@@ -63,6 +63,13 @@
             "name": "BlackSpirit",
             "type": "float",
             "value": 0.0
+          }
+        ],
+        "AnchorConfig": [
+          {
+            "name": "Anchored",
+            "type": "float",
+            "value": 1.0
           }
         ]
       },
@@ -208,9 +215,22 @@
         {
           "sampler_name": "Near",
           "target": "haze_near"
+        },
+        {
+          "sampler_name": "Table",
+          "target": "table"
         }
       ],
-      "output": "haze"
+      "output": "haze",
+      "uniforms": {
+        "AnchorConfig": [
+          {
+            "name": "Anchored",
+            "type": "float",
+            "value": 1.0
+          }
+        ]
+      }
     },
     {
       "vertex_shader": "minecraft:core/screenquad",

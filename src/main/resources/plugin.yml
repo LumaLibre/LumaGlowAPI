@@ -87,6 +87,8 @@ permissions:
       lumaglowapi.color.preset.pulse_yellow: true
       lumaglowapi.color.preset.mistral: true
       lumaglowapi.color.preset.mistral_slow: true
+      lumaglowapi.color.preset.nox_astra: true
+      lumaglowapi.color.preset.neo_nox_astra: true
   lumaglowapi.color.custom:
     description: Allows RGB colors and custom rainbow / gradient / pulse effects
     default: op
@@ -139,6 +141,12 @@ permissions:
     description: Allows use of a preset
     default: op
   lumaglowapi.color.preset.mistral_slow:
+    description: Allows use of a preset
+    default: op
+  lumaglowapi.color.preset.nox_astra:
+    description: Allows use of a preset
+    default: op
+  lumaglowapi.color.preset.neo_nox_astra:
     description: Allows use of a preset
     default: op
   lumaglowapi.color.black:

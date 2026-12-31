@@ -25,12 +25,23 @@ public enum EffectPreset {
     PULSE_AQUA("pulse_aqua", GlowEffect.pulse(0x00FFFF, 8), 0x33FFFF, "aqua pulse"),
     PULSE_PINK("pulse_pink", GlowEffect.pulse(0xFF00FF, 8), 0xFF33FF, "pink pulse"),
     PULSE_YELLOW("pulse_yellow", GlowEffect.pulse(0xFFEA00, 4), 0xFFEE33, "slow yellow pulse"),
-    HAZE("haze", GlowEffect.solid(0x110022), 0x9955DD, "drifting purple haze"),
+    HAZE("haze", HazeTint.PURPLE.effect(), 0x9955DD, "drifting purple haze"),
+    HAZE_RED("haze_red", HazeTint.RED.effect(), 0xDD4455, "drifting red haze"),
+    HAZE_ORANGE("haze_orange", HazeTint.ORANGE.effect(), 0xEE8833, "drifting orange haze"),
+    HAZE_YELLOW("haze_yellow", HazeTint.YELLOW.effect(), 0xE6CC44, "drifting yellow haze"),
+    HAZE_GREEN("haze_green", HazeTint.GREEN.effect(), 0x55CC66, "drifting green haze"),
+    HAZE_AQUA("haze_aqua", HazeTint.AQUA.effect(), 0x44CCCC, "drifting aqua haze"),
+    HAZE_BLUE("haze_blue", HazeTint.BLUE.effect(), 0x4488EE, "drifting blue haze"),
+    HAZE_PINK("haze_pink", HazeTint.PINK.effect(), 0xEE66BB, "drifting pink haze"),
+    HAZE_WHITE("haze_white", HazeTint.WHITE.effect(), 0xD0D4E0, "drifting white haze"),
 
     MISTRAL_SLOW("mistral_slow", List.of(0xFFF2BE, 0xFBAEB4, 0xFBABFD), 1.0, 0xFBAEB4,
             "cream through pink to orchid, drifting"),
     MISTRAL("mistral", List.of(0xFFF2BE, 0xFBAEB4, 0xFBABFD), 3.0, 0xFBAEB4,
-            "cream through pink to orchid");
+            "cream through pink to orchid"),
+    NOX_ASTRA("nox_astra", HazeTint.NOX_ASTRA.effect(), 0x9B0A0A, "blood and plum haze, with drifting stars"),
+    NEO_NOX_ASTRA("neo_nox_astra", HazeTint.NEO_NOX_ASTRA.effect(), 0xD61C28,
+            "red stars orbiting the body");
 
     private final String presetName;
     private final @Nullable GlowEffect effect;

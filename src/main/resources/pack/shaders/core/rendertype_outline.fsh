@@ -5,6 +5,8 @@ uniform sampler2D Sampler0;
 //!in 0 vec4 vertexColor
 //!in 1 vec2 texCoord0
 //!in 2 flat int isMarker
+//!in 3 vec4 markerAnchor
+//!in 4 float markerPitch
 
 //!out 0 vec4 fragColor
 
@@ -48,13 +50,29 @@ float bodyHeight(vec2 skinUv) {
     return leftLimbY >= 4.0 ? 28.0 - leftLimbY : (isLeftLimbTop ? 24.0 : 12.0);
 }
 
+vec4 encodeWide(float value, float valid) {
+    float scaled = clamp(value, 0.0, 0.99998) * BYTE_MAX;
+    return vec4(floor(scaled) / BYTE_MAX, fract(scaled), valid >= 0.0 ? 1.0 : 0.0, 1.0);
+}
+
 void main() {
     ivec3 colorBytes = decodeBytes(vertexColor.rgb);
     if (isMarker == 1) {
         if (gl_FragCoord.y >= float(FIRST_SILHOUETTE_ROW)) {
             discard;
         }
-        fragColor = vec4(vertexColor.rgb, 1.0);
+        float lane = markerAnchor.w;
+        if (lane < ANCHOR_X_LANE * 2.0) {
+            fragColor = encodeWide(markerAnchor.x, markerAnchor.z);
+        } else if (lane < ANCHOR_Y_LANE + ANCHOR_X_LANE) {
+            fragColor = encodeWide(markerAnchor.y, markerAnchor.z);
+        } else if (lane > ANCHOR_SIZE_LANE - ANCHOR_X_LANE) {
+            fragColor = encodeWide(max(markerAnchor.z, 0.0), markerAnchor.z);
+        } else if (lane > ANCHOR_PITCH_LANE - ANCHOR_X_LANE) {
+            fragColor = encodeWide(markerPitch, markerAnchor.z);
+        } else {
+            fragColor = vec4(vertexColor.rgb, 1.0);
+        }
         return;
     }
 

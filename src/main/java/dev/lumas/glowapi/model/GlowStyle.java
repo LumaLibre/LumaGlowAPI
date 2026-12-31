@@ -62,7 +62,7 @@ public sealed interface GlowStyle permits GlowStyle.Named, GlowStyle.Effect {
 
         @Override
         public @NotNull String describe() {
-            return preset != null ? preset.presetName() + " (" + preset.description() + ")" : effect.describe();
+            return preset != null ? preset.presetName() : effect.describe();
         }
     }
 

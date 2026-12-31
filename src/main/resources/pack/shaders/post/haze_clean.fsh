@@ -16,5 +16,5 @@ layout(std140) uniform HazeConfig {
 
 void main() {
     vec4 resolved = texture(InSampler, texCoord);
-    fragColor = (hazeSpirit(resolved, BlackSpirit) || (hazeMarker(resolved.rgb) && hazeDrawnRaw(RawSampler, texCoord, RawInset, resolved))) ? vec4(0.0) : resolved;
+    fragColor = (hazeSpirit(resolved, BlackSpirit) >= 0 || (hazeMarker(resolved.rgb) && hazeDrawnRaw(RawSampler, texCoord, RawInset, resolved))) ? vec4(0.0) : resolved;
 }

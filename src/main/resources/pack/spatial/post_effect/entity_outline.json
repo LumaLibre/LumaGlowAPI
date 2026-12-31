@@ -64,6 +64,13 @@
             "type": "float",
             "value": 0.0
           }
+        ],
+        "AnchorConfig": [
+          {
+            "name": "Anchored",
+            "type": "float",
+            "value": 0.0
+          }
         ]
       },
       "output": "haze_mask"
@@ -208,9 +215,22 @@
         {
           "sampler_name": "Near",
           "target": "haze_near"
+        },
+        {
+          "sampler_name": "Table",
+          "target": "table"
         }
       ],
-      "output": "haze"
+      "output": "haze",
+      "uniforms": {
+        "AnchorConfig": [
+          {
+            "name": "Anchored",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
